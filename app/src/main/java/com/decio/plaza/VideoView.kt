@@ -135,6 +135,7 @@ fun VideoContent(
     var burstSeconds by remember { mutableIntStateOf(0) }
     var burstTaps by remember { mutableIntStateOf(0) }
     var burstActive by remember { mutableStateOf(false) }
+    var fastHold by remember { mutableStateOf(false) }
     LaunchedEffect(burstTaps) {
         if (burstTaps == 0) return@LaunchedEffect
         delay(SeekBurstWindowMs)
@@ -168,7 +169,27 @@ fun VideoContent(
             var pendingAt = 0L
             awaitEachGesture {
                 awaitFirstDown()
-                val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                var heldLong = true
+                val up = kotlinx.coroutines.withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    val released = waitForUpOrCancellation()
+                    heldLong = false
+                    released
+                }
+                if (heldLong) {
+                    if (currentInteractive && state.error == null) {
+                        val before = state.speed
+                        state.previewSpeed(2f)
+                        fastHold = true
+                        waitForUpOrCancellation()?.consume()
+                        fastHold = false
+                        state.previewSpeed(before)
+                    } else {
+                        val released = waitForUpOrCancellation()
+                        if (released != null && !currentInteractive) currentInactiveTap()
+                    }
+                    return@awaitEachGesture
+                }
+                if (up == null) return@awaitEachGesture
                 up.consume()
                 if (!currentInteractive) { currentInactiveTap(); return@awaitEachGesture }
                 val x = up.position.x / size.width
@@ -209,6 +230,18 @@ fun VideoContent(
             ) {
                 Thumbnail(state.current?.thumbnail, Modifier.fillMaxSize(), radius = 0)
                 LocalVideoSurface.current(Modifier.fillMaxSize().hideStaleVideo(state))
+            }
+            if (fastHold) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 12.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text("2×", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                }
             }
             Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).graphicsLayer { alpha = peekAlpha }) {
                 drawRect(Color.White.copy(alpha = 0.28f))
