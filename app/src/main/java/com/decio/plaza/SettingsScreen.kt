@@ -2,6 +2,7 @@ package com.decio.plaza
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +52,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -137,8 +140,6 @@ private fun FrontPage(onSignIn: () -> Unit, onSignedOut: () -> Unit, onOpen: (Se
         val page = pages[i]
         Tile(page.icon, tr(page.label), summaryOf(page), shape) { onOpen(page) }
     }
-    Spacer(Modifier.height(16.dp))
-    DeveloperCard()
 }
 
 @Composable
@@ -203,37 +204,6 @@ private fun AccountCard(onSignIn: () -> Unit, onSignedOut: () -> Unit) {
 }
 
 @Composable
-private fun DeveloperCard() {
-    val c = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(OuterCorner))
-            .background(c.surfaceContainer)
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            tr("Made by") + " " + AboutInfo.DEVELOPER,
-            fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            tr("Say hi, or support the project"),
-            color = c.onSurfaceVariant, fontSize = 12.5.sp, textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LinkPill(Icons.AutoMirrored.Rounded.Send, "Telegram", Modifier.weight(1f)) { context.openLink(AboutInfo.TELEGRAM_URL) }
-            LinkPill(Icons.Rounded.LocalCafe, tr("Support"), Modifier.weight(1f)) { context.openLink(AboutInfo.SUPPORT_URL) }
-        }
-        Spacer(Modifier.height(10.dp))
-        LinkPill(Icons.Rounded.MailOutline, tr("Email the developer"), Modifier.fillMaxWidth()) { context.writeEmail("Plaza feedback") }
-    }
-}
-
-@Composable
 private fun LinkPill(icon: ImageVector, text: String, modifier: Modifier, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Row(
@@ -277,21 +247,41 @@ private fun AboutPage() {
             .fillMaxWidth()
             .clip(RoundedCornerShape(OuterCorner))
             .background(c.surfaceContainer)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(AboutInfo.DEVELOPER, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Image(
+            painterResource(R.drawable.developer_photo),
+            contentDescription = AboutInfo.DEVELOPER,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(96.dp).clip(CircleShape),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(AboutInfo.DEVELOPER, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(
             tr("Plaza is made and maintained by Hanz Dev Official. Questions, ideas and bug reports are welcome."),
-            color = c.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp,
+            color = c.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
         )
-    }
-    Spacer(Modifier.height(JoinGap + 8.dp))
-    Joined(3) { i, shape ->
-        when (i) {
-            0 -> Tile(Icons.AutoMirrored.Rounded.Send, "Telegram", AboutInfo.TELEGRAM_URL.removePrefix("https://"), shape) { context.openLink(AboutInfo.TELEGRAM_URL) }
-            1 -> Tile(Icons.Rounded.LocalCafe, tr("Support the developer"), AboutInfo.SUPPORT_URL.removePrefix("https://"), shape) { context.openLink(AboutInfo.SUPPORT_URL) }
-            else -> Tile(Icons.Rounded.MailOutline, "Email", AboutInfo.EMAIL, shape) { context.writeEmail("Plaza feedback") }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LinkPill(Icons.AutoMirrored.Rounded.Send, "Telegram", Modifier.weight(1f)) { context.openLink(AboutInfo.TELEGRAM_URL) }
+            LinkPill(Icons.Rounded.MailOutline, "Email", Modifier.weight(1f)) { context.writeEmail("Plaza feedback") }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .pressable(pressedScale = 0.97f) { context.openLink(AboutInfo.SUPPORT_URL) }
+                .clip(CircleShape)
+                .background(c.primary)
+                .height(48.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.LocalCafe, null, tint = c.onPrimary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(tr("Support the developer"), color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, maxLines = 1)
         }
     }
 }
