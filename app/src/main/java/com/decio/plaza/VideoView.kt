@@ -170,7 +170,7 @@ fun VideoContent(
             awaitEachGesture {
                 awaitFirstDown()
                 var heldLong = true
-                val up = kotlinx.coroutines.withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                     val released = waitForUpOrCancellation()
                     heldLong = false
                     released
